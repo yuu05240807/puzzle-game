@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>RUNNING</title>
+</head>
+<body>
+<h1>ひのこリレー 詰み判定の時間（N-11）</h1>
+<p>仮想時間を使わずに開く（tests/run.ps1 -Suite perf）。各面の到達できる状態から等間隔に最大100個を選び、isStuck の時間を測る。</p>
+<pre id="results">RUNNING</pre>
+<script type="module">
+  // 静的な import と同期の処理だけで書き、読み込みの完了前に結果を書き終える（--dump-dom が待つ）
+  import { parseLevel } from '../src/js/core/level.js';
+  import { slide, DIR_KEYS } from '../src/js/core/rules.js';
+  import { isStuck } from '../src/js/core/solver.js';
+  import { LEVELS } from '../src/js/core/levels.js';
+
+  const LIMIT_MS = 50;
+  const lines = [];
+  let worst = 0;
+  let pass = 0;
+  let fail = 0;
+  for (const def of LEVELS) {
+    const l = parseLevel(def);
+    const key = (s) => `${s.stones[s.fire]}|${s.stones.filter((_, i) => i !== s.fire).sort((a, b) => a - b)}|${s.lit}`;
+    const seen = new Map([[key(l.start), l.start]]);
+    const queue = [l.start];
+    while (queue.length) {
+      const s = queue.shift();
+      for (const d of DIR_KEYS) {
+        const r = slide(l, s, d);
+        if (r && !seen.has(key(r.state))) { seen.set(key(r.state), r.state); queue.push(r.state); }
+      }
+    }
+    const all = [...seen.values()];
+    const step = Math.max(1, Math.floor(all.length / 100));
+    let max = 0;
+    let sum = 0;
+    let n = 0;
+    let stuck = 0;
+    for (let i = 0; i < all.length; i += step) {
+      const t0 = performance.now();
+      if (isStuck(l, all[i])) stuck++;
+      const dt = performance.now() - t0;
+      max = Math.max(max, dt);
+      sum += dt;
+      n++;
+    }
+    worst = Math.max(worst, max);
+    const ok = max < LIMIT_MS;
+    if (ok) pass++; else fail++;
+    lines.push(`${ok ? 'PASS' : 'FAIL'} [perf] ${def.id} 状態${all.length} 測定${n}個（詰み${stuck}） 最大${max.toFixed(1)}ms 平均${(sum / n).toFixed(2)}ms`);
+  }
+  lines.push(`NOTE 最大 ${worst.toFixed(1)}ms（基準 ${LIMIT_MS}ms 未満）`);
+  lines.push(`SUMMARY total=${pass + fail} pass=${pass} fail=${fail}`);
+  document.getElementById('results').textContent = lines.join('\n');
+  document.title = fail === 0 ? 'ALL PASS' : `FAIL ${fail}`;
+</script>
+</body>
+</html>

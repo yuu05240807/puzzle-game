@@ -1,0 +1,10 @@
+import './rng.test.js';
+import './level.test.js';
+import './rules.test.js';
+import './game.test.js';
+import './solver.test.js';
+import './levels.test.js';
+import './progress.test.js';
+import './input.test.js';
+import './board.test.js';
+import './purity.test.js';
