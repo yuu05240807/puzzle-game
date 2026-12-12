@@ -1,0 +1,56 @@
+name: GitHub Pages に配信
+
+# ポイント1 基本設計 8章
+# - src とこのワークフローが変わったときだけ動く（docs やテストだけの変更では動かない）。手動実行もできる。
+# - 成果物を作るジョブと配信するジョブを分ける（アップロード直後に配信すると、成果物がまだ見つからないことがあるため）。
+# - 配信が失敗したときは、30 秒待って1回だけ再試行する。2回とも失敗したらジョブは失敗になる。
+# - actions の版（2026-12-12 に gh api で最新版と node24 対応を確認）：
+#   checkout v7.0.1 / configure-pages v6.0.0 / upload-pages-artifact v5.0.0 / deploy-pages v5.0.1
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@v7
+      - name: Pages の設定
+        uses: actions/configure-pages@v6
+      - name: src を成果物としてアップロード
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: src
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+    steps:
+      - name: 配信
+        id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: 再試行の前に待つ
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: 配信（再試行）
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5

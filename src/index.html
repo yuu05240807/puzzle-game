@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#161a2b">
+<title>ひのこリレー</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23161a2b'/%3E%3Ccircle cx='32' cy='44' r='14' fill='%238a90a2'/%3E%3Cpath d='M32 8c8 10 12 16 12 22a12 12 0 0 1-24 0c0-6 4-12 12-22z' fill='%23ff9a3c'/%3E%3Cpath d='M32 20c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12z' fill='%23ffe08a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <section id="screen-title" class="screen screen-title">
+    <div class="title-art" aria-hidden="true">
+      <div class="art-stone"></div>
+      <div class="art-flame"></div>
+      <div class="art-candle"><div class="candle-flame"></div></div>
+    </div>
+    <h1 class="title">ひのこリレー</h1>
+    <p class="tagline">火を石から石へ。<br>すべてのろうそくに灯そう。</p>
+    <div class="menu">
+      <button class="btn btn-primary" data-action="start">はじめる</button>
+      <button class="btn" data-action="select">面をえらぶ</button>
+      <button class="btn" data-action="howto">遊び方</button>
+    </div>
+  </section>
+
+  <section id="screen-select" class="screen" hidden>
+    <header class="bar">
+      <button class="btn btn-small" data-action="title">もどる</button>
+      <h2 class="bar-title">面をえらぶ</h2>
+      <span class="bar-space"></span>
+    </header>
+    <div id="level-grid" class="level-grid"></div>
+    <p class="note">★は最短手数でクリアした面</p>
+  </section>
+
+  <section id="screen-howto" class="screen" hidden>
+    <header class="bar">
+      <button class="btn btn-small" data-action="title">もどる</button>
+      <h2 class="bar-title">遊び方</h2>
+      <span class="bar-space"></span>
+    </header>
+    <ol class="howto">
+      <li><span class="icon icon-fire" aria-hidden="true"></span><span>動かせるのは<b>火の石</b>だけ。上下左右に、止まるまで滑る。</span></li>
+      <li><span class="icon icon-relay" aria-hidden="true"></span><span>石に<b>ぶつかる</b>と、火はその石に移る。</span></li>
+      <li><span class="icon icon-candle" aria-hidden="true"></span><span>火の石が<b>ろうそく</b>で止まると灯る。</span></li>
+      <li><span class="icon icon-lit" aria-hidden="true"></span><span>全部灯せばクリア。少ない手数を目指そう。</span></li>
+    </ol>
+    <p class="note">スワイプ・方向ボタン・矢印キーで動かす。<br>Z：戻す　R：やり直し</p>
+    <div class="menu">
+      <button class="btn btn-primary" data-action="howto-play">1面から遊ぶ</button>
+    </div>
+  </section>
+
+  <section id="screen-game" class="screen screen-game" hidden>
+    <header class="bar">
+      <button class="btn btn-small" data-action="menu" aria-label="面をえらぶ">面</button>
+      <h2 class="bar-title" id="stage-title"></h2>
+      <div class="counter">
+        <div>手数 <b id="moves">0</b> / 最短 <span id="par">0</span></div>
+        <div>ろうそく <b id="lit">0</b> / <span id="candles">0</span></div>
+      </div>
+    </header>
+    <p class="hint" id="hint"></p>
+    <div class="board-area" id="board-area"></div>
+    <div class="stuck" id="stuck" hidden>
+      <span class="stuck-text">もう灯せません</span>
+      <button class="btn btn-small" data-action="undo">戻す</button>
+      <button class="btn btn-small" data-action="restart">やり直し</button>
+    </div>
+    <div class="controls">
+      <div class="row">
+        <button class="btn" data-action="undo" id="btn-undo">↶ 戻す</button>
+        <button class="btn" data-action="restart">↻ やり直し</button>
+      </div>
+      <div class="row arrows">
+        <button class="btn btn-arrow" data-action="L" aria-label="左">◀</button>
+        <button class="btn btn-arrow" data-action="U" aria-label="上">▲</button>
+        <button class="btn btn-arrow" data-action="D" aria-label="下">▼</button>
+        <button class="btn btn-arrow" data-action="R" aria-label="右">▶</button>
+      </div>
+    </div>
+    <div class="overlay" id="clear" hidden>
+      <div class="panel">
+        <h2 class="panel-title">クリア！</h2>
+        <p id="clear-moves"></p>
+        <p class="best" id="clear-best"></p>
+        <div class="panel-buttons">
+          <button class="btn btn-primary" data-action="next" id="btn-next">次の面へ</button>
+          <button class="btn" data-action="restart">もう一度</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

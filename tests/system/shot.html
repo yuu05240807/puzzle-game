@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>スクリーンショット用</title>
+<style>
+  html, body { margin: 0; background: #000; color: #fff; font: 12px monospace; }
+  iframe { border: 0; display: block; width: 100vw; height: 100vh; }
+  #report { position: absolute; left: 0; top: 0; white-space: pre; display: none; }
+</style>
+</head>
+<body>
+<!--
+  使い方：shot.html?scene=title|select|howto|game|clear|stuck|mid&level=番号(1〜10)&w=390&h=844（&font=wide で全角幅の和文フォント）
+  実際のゲーム画面（src/index.html?debug=1）を iframe で開き、操作を送って場面を作る。
+  ヘッドレス Edge はウィンドウ幅に下限があるため、w と h を指定したら iframe をその大きさに固定する。
+  測った結果（はみ出し、ボタンの最小の大きさ）は document.title と #report に書く（--dump-dom で読む）。
+-->
+<iframe id="game"></iframe>
+<pre id="report"></pre>
+<script type="module">
+  const params = new URLSearchParams(location.search);
+  const scene = params.get('scene') || 'title';
+  const level = Number(params.get('level') || '1') - 1;
+  const frame = document.getElementById('game');
+  const w = Number(params.get('w') || 0);
+  const h = Number(params.get('h') || 0);
+  if (w) frame.style.width = `${w}px`;
+  if (h) frame.style.height = `${h}px`;
+  frame.src = '../../src/index.html?debug=1';
+
+  frame.addEventListener('load', () => {
+    const win = frame.contentWindow;
+    const doc = frame.contentDocument;
+    if (params.get('font') === 'wide') {
+      const st = doc.createElement('style');
+      // 仮名が全角幅になる等幅の和文フォントで、折り返しとはみ出しを確かめる
+      st.textContent = '* { font-family: "MS Gothic", "BIZ UDGothic", monospace !important; }';
+      doc.head.appendChild(st);
+    }
+    const { app, LEVELS } = win.__hinoko;
+    // 保存を汚さないよう、進み具合はメモリ上だけで扱う
+    app.storage = { load: () => app.progress, save: () => {} };
+    app.progress = { version: 1, best: {} };
+    for (let i = 0; i < level; i++) app.progress.best[LEVELS[i].id] = LEVELS[i].par + (i % 3 === 0 ? 1 : 0);
+    if (scene === 'select') app.onAction('select');
+    if (scene === 'howto') app.onAction('howto');
+    if (['game', 'clear', 'stuck', 'mid'].includes(scene)) app.startLevel(level);
+    const sol = LEVELS[level].solution;
+    if (scene === 'mid') for (const d of sol.slice(0, Math.floor(sol.length / 2))) app.onAction(d);
+    if (scene === 'clear') for (const d of sol) app.onAction(d);
+    if (scene === 'stuck') {
+      // 詰みになるまで、解答と違う手を探して打つ
+      for (const d of 'UDLR') {
+        app.onAction(d);
+        if (app.stuck) break;
+        app.onAction('undo');
+      }
+    }
+    // 測定：ページのはみ出しと、表示されているボタンの最小の大きさ
+    const vw = win.innerWidth;
+    const vh = win.innerHeight;
+    const se = doc.scrollingElement;
+    const overflowX = se.scrollWidth > vw;
+    const overflowY = se.scrollHeight > vh;
+    let minBtn = Infinity;
+    let minName = '';
+    let outside = [];
+    for (const b of doc.querySelectorAll('button')) {
+      const r = b.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const m = Math.min(r.width, r.height);
+      if (m < minBtn) { minBtn = m; minName = b.textContent.trim(); }
+      if (r.left < -0.5 || r.top < -0.5 || r.right > vw + 0.5 || r.bottom > vh + 0.5) outside.push(b.textContent.trim());
+    }
+    // 文字のはみ出し：表示されている要素の中身が、その要素の幅より広くないか
+    const textOverflow = [];
+    for (const el of doc.querySelectorAll('.hint, .bar-title, .howto li, .note, .panel p, .stuck-text, .tagline, .level-btn .name, .counter')) {
+      if (el.offsetParent === null) continue;
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) textOverflow.push(`${el.className}:${el.textContent.trim().slice(0, 12)}`);
+    }
+    const board = doc.querySelector('.board');
+    const br = board ? board.getBoundingClientRect() : null;
+    const result = {
+      scene, level: level + 1, vw, vh, overflowX, overflowY,
+      minButton: Math.round(minBtn * 10) / 10, minButtonName: minName,
+      buttonsOutside: outside, textOverflow,
+      cell: app.board.cell || 0,
+      board: br ? `${Math.round(br.left)},${Math.round(br.top)},${Math.round(br.width)}x${Math.round(br.height)}` : '',
+      stuck: app.stuck, cleared: app.game ? app.game.cleared : false,
+    };
+    const rep = document.getElementById('report');
+    rep.textContent = `SHOT ${JSON.stringify(result)}`;
+    document.title = 'SHOT-DONE';
+  });
+</script>
+</body>
+</html>
