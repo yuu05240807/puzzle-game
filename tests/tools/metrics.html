@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>RUNNING</title>
+</head>
+<body>
+<h1>ひのこリレー 難しさの指標の表</h1>
+<p>src/js/core/levels.js の全面について、tests/tools/metrics.js の指標を計算して表にする。
+ヘッドレス Edge で開く：msedge --headless=new --allow-file-access-from-files --dump-dom file:///.../tests/tools/metrics.html</p>
+<pre id="results">RUNNING</pre>
+<script type="module">
+  import { parseLevel } from '../../src/js/core/level.js';
+  import { LEVELS } from '../../src/js/core/levels.js';
+  import { levelMetrics } from './metrics.js';
+
+  const lines = ['| 面 | id | 名前 | 大きさ | 石 | 灯 | 最短 | リレー | 状態数 | 詰みの割合 | でたらめ(最短×3手) | 運の要らなさ | 最短手順の数 | でたらめ(最短×5手) | 難しさの点 |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
+  LEVELS.forEach((def, i) => {
+    const l = parseLevel(def);
+    const m = levelMetrics(l);
+    lines.push(`| ${i + 1} | ${def.id} | ${def.name} | ${l.width}×${l.height} | ${l.start.stones.length} | ${l.candles.length} | ${m.par} | ${m.relays} | ${m.states} | ${(m.deadRatio * 100).toFixed(0)}% | ${(m.pRandom * 100).toPrecision(3)}% | ${m.score.toFixed(2)} | ${m.optimalCount} | ${(m.pRandom5 * 100).toPrecision(3)}% | ${m.difficulty.toFixed(2)} |`);
+  });
+  document.getElementById('results').textContent = lines.join('\n');
+  document.title = 'DONE';
+</script>
+</body>
+</html>
